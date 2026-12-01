@@ -88,7 +88,7 @@
     "@hono/zod-validator": "^0.9.1",
     "hono": "^4.13.20",
     "miniflare": "^4.20260730.0",
-    "typescript": "^7.0.2",
+    "typescript": "^5.9.0",
     "zod": "^4.6.7"
   }
 }

@@ -254,7 +254,8 @@ const applyYamlOp = (text: string, op: EditOp): string => {
         }
         // Last member: take the trailing comma and gap left by the previous one.
         const prev = parent.items[index - 1]
-        const prevEnd = ((prev?.value ?? prev?.key) as YamlNode).end
+        const prevNode = (prev?.value ?? prev?.key) as YamlNode
+        const prevEnd = prevNode.end
         return splice(text, prevEnd, (value ?? key).end, '')
       }
       // Compact sequence-entry map (`- a: 1\n    b: 2`): the first pair shares its

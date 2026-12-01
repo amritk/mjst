@@ -204,45 +204,46 @@ const everySubschema = function* (node: unknown): Generator<SchemaObject> {
 }
 
 describe('avro-corpus', () => {
-  it.each(
-    CORPUS.flatMap((entry) => ENCODINGS.map((encoding) => ({ ...entry, encoding }))),
-  )('holds its invariants for $name under $encoding', ({ avro, encoding }) => {
-    const document = avroToJsonSchema(avro, { encoding }) as SchemaObject
-    const defs = (document['$defs'] ?? {}) as Record<string, unknown>
+  it.each(CORPUS.flatMap((entry) => ENCODINGS.map((encoding) => ({ ...entry, encoding }))))(
+    'holds its invariants for $name under $encoding',
+    ({ avro, encoding }) => {
+      const document = avroToJsonSchema(avro, { encoding }) as SchemaObject
+      const defs = (document['$defs'] ?? {}) as Record<string, unknown>
 
-    for (const subschema of everySubschema(document)) {
-      // Every $ref resolves inside the document. A broken pointer silently
-      // referenced a definition that was never written.
-      const ref = subschema['$ref']
-      if (typeof ref === 'string') {
-        expect(ref.startsWith('#/$defs/'), `unresolvable $ref ${ref}`).toBe(true)
-        expect(Object.hasOwn(defs, ref.slice('#/$defs/'.length)), `dangling $ref ${ref}`).toBe(true)
-      }
+      for (const subschema of everySubschema(document)) {
+        // Every $ref resolves inside the document. A broken pointer silently
+        // referenced a definition that was never written.
+        const ref = subschema['$ref']
+        if (typeof ref === 'string') {
+          expect(ref.startsWith('#/$defs/'), `unresolvable $ref ${ref}`).toBe(true)
+          expect(Object.hasOwn(defs, ref.slice('#/$defs/'.length)), `dangling $ref ${ref}`).toBe(true)
+        }
 
-      // A `type` array's members must be unique, or the metaschema rejects it.
-      const type = subschema['type']
-      if (Array.isArray(type)) {
-        expect(new Set(type).size, `duplicate type members in ${JSON.stringify(type)}`).toBe(type.length)
-      }
+        // A `type` array's members must be unique, or the metaschema rejects it.
+        const type = subschema['type']
+        if (Array.isArray(type)) {
+          expect(new Set(type).size, `duplicate type members in ${JSON.stringify(type)}`).toBe(type.length)
+        }
 
-      // A closed object may not require a property it does not define: that
-      // combination rejects every possible document.
-      const required = subschema['required']
-      if (Array.isArray(required) && subschema['additionalProperties'] === false) {
-        const properties = (subschema['properties'] ?? {}) as Record<string, unknown>
-        for (const key of required) {
-          expect(Object.hasOwn(properties, String(key)), `requires undefined property ${String(key)}`).toBe(true)
+        // A closed object may not require a property it does not define: that
+        // combination rejects every possible document.
+        const required = subschema['required']
+        if (Array.isArray(required) && subschema['additionalProperties'] === false) {
+          const properties = (subschema['properties'] ?? {}) as Record<string, unknown>
+          for (const key of required) {
+            expect(Object.hasOwn(properties, String(key)), `requires undefined property ${String(key)}`).toBe(true)
+          }
+        }
+
+        // The one that matters most: a `default` must satisfy the schema it sits
+        // on. `default` is not annotation-only here — generate-parsers coerces
+        // with it, so a wrong one reaches real output.
+        if (Object.hasOwn(subschema, 'default')) {
+          const { default: value, ...rest } = subschema
+          const result = validate({ ...rest, $defs: defs } as never)(value)
+          expect(result, `default ${JSON.stringify(value)} fails its own subschema`).toBe(true)
         }
       }
-
-      // The one that matters most: a `default` must satisfy the schema it sits
-      // on. `default` is not annotation-only here — generate-parsers coerces
-      // with it, so a wrong one reaches real output.
-      if (Object.hasOwn(subschema, 'default')) {
-        const { default: value, ...rest } = subschema
-        const result = validate({ ...rest, $defs: defs } as never)(value)
-        expect(result, `default ${JSON.stringify(value)} fails its own subschema`).toBe(true)
-      }
-    }
-  })
+    },
+  )
 })

@@ -60,7 +60,8 @@
     "@amritk/runtime-validators": "workspace:*"
   },
   "devDependencies": {
-    "ajv": "^8.17.1"
+    "ajv": "^8.17.1",
+    "fast-check": "^3.23.2"
   },
   "peerDependencies": {
     "fast-check": ">=3"

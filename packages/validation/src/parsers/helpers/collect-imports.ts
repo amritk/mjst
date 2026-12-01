@@ -302,7 +302,7 @@ const collectImportTargets = (
     // Check if this is an array type with items that has a $ref
     // This pattern requires validateArray. An array-valued `items` is the
     // draft-07 tuple spelling, handled with `prefixItems` above, not here.
-    if (record.type === 'array' && hasItems(record) && !Array.isArray(record.items) && hasRef(record.items)) {
+    if (record['type'] === 'array' && hasItems(record) && !Array.isArray(record.items) && hasRef(record.items)) {
       collectRefsFromValue(record.items)
       return
     }
@@ -311,12 +311,16 @@ const collectImportTargets = (
     // `Object.hasOwn`, not `in`: `in` walks the prototype chain, so a polluted
     // `Object.prototype.properties` had every node read as if the document
     // declared it — and the import that followed named a module never emitted.
-    if (Object.hasOwn(record, 'properties') && typeof record.properties === 'object' && record.properties !== null) {
+    if (
+      Object.hasOwn(record, 'properties') &&
+      typeof record['properties'] === 'object' &&
+      record['properties'] !== null
+    ) {
       // `Object.values`, not `for…in`: these are author-chosen names, and a
       // bare `for…in` walks the prototype chain — so a polluted
       // `Object.prototype` had this collecting a ref for a definition the
       // document never declared.
-      for (const value of Object.values(record.properties as Record<string, unknown>)) {
+      for (const value of Object.values(record['properties'] as Record<string, unknown>)) {
         collectRefsFromValue(value)
       }
     }
@@ -354,10 +358,10 @@ const collectImportTargets = (
     // Traverse all patternProperties
     if (
       Object.hasOwn(record, 'patternProperties') &&
-      typeof record.patternProperties === 'object' &&
-      record.patternProperties !== null
+      typeof record['patternProperties'] === 'object' &&
+      record['patternProperties'] !== null
     ) {
-      for (const value of Object.values(record.patternProperties as Record<string, unknown>)) {
+      for (const value of Object.values(record['patternProperties'] as Record<string, unknown>)) {
         collectRefsFromValue(value)
       }
     }
@@ -369,13 +373,13 @@ const collectImportTargets = (
     // gives: `in` walks the prototype chain, so a polluted `Object.prototype.if`
     // would have this descend into an inherited value.
     if (Object.hasOwn(record, 'if')) {
-      collectRefsFromValue(record.if)
+      collectRefsFromValue(record['if'])
     }
     if (Object.hasOwn(record, 'then')) {
-      collectRefsFromValue(record.then)
+      collectRefsFromValue(record['then'])
     }
     if (Object.hasOwn(record, 'else')) {
-      collectRefsFromValue(record.else)
+      collectRefsFromValue(record['else'])
     }
   }
 

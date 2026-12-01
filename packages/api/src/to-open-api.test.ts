@@ -401,10 +401,10 @@ describe('to-open-api', () => {
     expect(Object.keys(schemas)).toEqual(['Thing'])
     const bodySchema = (path: string) =>
       (
-        (document.paths[path] as Record<string, Record<string, unknown>>)['post']?.['requestBody'] as {
-          content: Record<string, { schema: unknown }>
-        }
-      ).content['application/json']?.schema
+        (document.paths[path] as Record<string, Record<string, unknown>>)['post']?.['requestBody'] as
+          | { content: Record<string, { schema: unknown }> }
+          | undefined
+      )?.content['application/json']?.schema
     expect(bodySchema('/a')).toEqual({ $ref: '#/components/schemas/Thing' })
     expect(bodySchema('/b')).toEqual({ $ref: '#/components/schemas/Thing' })
     expect(bodySchema('/c')).toBe(conflictA)
@@ -575,10 +575,10 @@ describe('to-open-api', () => {
     })
     const bodySchema = (path: string) =>
       (
-        (document.paths[path] as Record<string, Record<string, unknown>>)['post']?.['requestBody'] as {
-          content: Record<string, { schema: unknown }>
-        }
-      ).content['application/json']?.schema
+        (document.paths[path] as Record<string, Record<string, unknown>>)['post']?.['requestBody'] as
+          | { content: Record<string, { schema: unknown }> }
+          | undefined
+      )?.content['application/json']?.schema
     expect(bodySchema('/a')).toEqual({ $ref: '#/components/schemas/postABody' })
     expect(bodySchema('/b')).toEqual({ $ref: '#/components/schemas/postBBody' })
   })

@@ -644,7 +644,7 @@ const COERCED_SCALAR_ROOT_TYPES: ReadonlySet<string> = new Set(['string', 'numbe
 const isConstrainedScalarRoot = (schema: JSONSchema): boolean => {
   if (!isSchemaObject(schema) || !hasType(schema)) return false
   if (schema.type !== 'string' && schema.type !== 'number' && schema.type !== 'integer') return false
-  const record = schema as Record<string, unknown>
+  const record = schema as unknown as Record<string, unknown>
   return SCALAR_ROOT_CONSTRAINTS.some((keyword) => keyword in record)
 }
 
@@ -1045,7 +1045,7 @@ const generateNonObjectParser = (
         functionName,
         typeName,
         schema,
-        branches as JSONSchema[],
+        branches as readonly JSONSchema[],
         strict,
         unionCtx,
       )

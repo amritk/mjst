@@ -1159,7 +1159,7 @@ const flattenBranches = (nodes: readonly JSONSchema[], depth = 0): JSONSchema[] 
   assertGeneratorDepth(depth, 'mergeAllOf')
   return nodes.flatMap((node) => {
     if (!isSchemaObject(node) || !hasAllOf(node)) return [node]
-    const own = { ...(node as Record<string, unknown>) }
+    const own = { ...(node as unknown as Record<string, unknown>) }
     delete own['allOf']
     return [...flattenBranches(node.allOf, depth + 1), own as JSONSchema]
   })
