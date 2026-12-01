@@ -1,5 +1,13 @@
 # @amritk/asyncapi
 
+## 0.3.9
+
+### Patch Changes
+
+- Updated dependencies [3f17e59]
+  - @amritk/adapters@0.6.11
+  - @amritk/helpers@0.26.1
+
 ## 0.3.8
 
 ### Patch Changes

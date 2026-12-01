@@ -1,5 +1,20 @@
 # @amritk/mjst
 
+## 0.28.2
+
+### Patch Changes
+
+- 3f17e59: Depend on `json-schema-typed` ^9, whose `JSONSchema` types the published declarations reference.
+- Updated dependencies [3f17e59]
+- Updated dependencies [f2b30a7]
+  - @amritk/adapters@0.6.11
+  - @amritk/generate-examples@0.8.13
+  - @amritk/helpers@0.26.1
+  - @amritk/validation@0.6.2
+  - @amritk/resolve-refs@0.11.0
+  - @amritk/asyncapi@0.3.9
+  - @amritk/lint@0.10.1
+
 ## 0.28.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @amritk/validation
 
+## 0.6.2
+
+### Patch Changes
+
+- 3f17e59: Depend on `json-schema-typed` ^9, whose `JSONSchema` types the published declarations reference.
+- Updated dependencies [3f17e59]
+  - @amritk/helpers@0.26.1
+
 ## 0.6.1
 
 ### Patch Changes
