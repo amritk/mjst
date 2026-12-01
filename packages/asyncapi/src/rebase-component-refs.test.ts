@@ -107,7 +107,9 @@ describe('rebase-component-refs', () => {
     // message root and land on nothing.
     expect(Object.keys(defs).sort()).toEqual(['form', 'form-nameType'])
     expect(defs['form-nameType']).toEqual({ type: 'string', minLength: 1 })
-    expect((defs['form']?.['properties'] as Record<string, unknown>)['name']).toEqual({ $ref: '#/$defs/form-nameType' })
+    expect((defs['form']?.['properties'] as Record<string, unknown> | undefined)?.['name']).toEqual({
+      $ref: '#/$defs/form-nameType',
+    })
     expect(defs['form']?.['$defs']).toBeUndefined()
     expect(issues).toEqual([])
   })
@@ -237,7 +239,7 @@ describe('rebase-component-refs', () => {
     }
     const rebased = rebaseComponentRefs({ $ref: '#/components/schemas/Form' }, nested, 'asyncapi', issues, '#/x')
     const defs = rebased['$defs'] as Record<string, Record<string, unknown>>
-    const child = (defs['Form']?.['properties'] as Record<string, Record<string, unknown>>)['child']
+    const child = (defs['Form']?.['properties'] as Record<string, Record<string, unknown>> | undefined)?.['child']
     expect(child?.['$ref']).toBe('#/$defs/unsupported-pointer')
     expect(defs['unsupported-pointer']).toEqual({})
     expect(issues.some((issue) => issue.message.includes('dives through nested definitions'))).toBe(true)
@@ -319,7 +321,9 @@ describe('rebase-component-refs', () => {
     }
     const rebased = rebaseComponentRefs({ $ref: '#/components/schemas/A' }, legacy, '2020-12', issues, '#/x')
     const defs = rebased['$defs'] as Record<string, Record<string, unknown>>
-    expect((defs['A']?.['properties'] as Record<string, Record<string, unknown>>)['x']?.['$ref']).toBe('#/$defs/A-x')
+    expect((defs['A']?.['properties'] as Record<string, Record<string, unknown>> | undefined)?.['x']?.['$ref']).toBe(
+      '#/$defs/A-x',
+    )
     expect(defs['A-x']).toEqual({ type: 'string' })
     expect(issues).toEqual([])
   })
@@ -348,7 +352,9 @@ describe('rebase-component-refs', () => {
 
     const internal = rebaseComponentRefs({ $ref: '#/components/schemas/A' }, encoded, '2020-12', issues, '#/x')
     const defs = internal['$defs'] as Record<string, Record<string, unknown>>
-    expect((defs['A']?.['properties'] as Record<string, Record<string, unknown>>)['x']?.['$ref']).toBe('#/$defs/A-x')
+    expect((defs['A']?.['properties'] as Record<string, Record<string, unknown>> | undefined)?.['x']?.['$ref']).toBe(
+      '#/$defs/A-x',
+    )
     expect(issues).toEqual([])
   })
 
@@ -397,7 +403,7 @@ describe('rebase-component-refs', () => {
     // the tail stays and resolves — no false "unsupported pointer" degrade.
     expect(rebased['$ref']).toBe('#/$defs/A-x/properties/definitions/properties/y')
     const hoisted = (rebased['$defs'] as Record<string, Record<string, unknown>>)['A-x']
-    expect((hoisted?.['properties'] as Record<string, unknown>)['definitions']).toBeDefined()
+    expect((hoisted?.['properties'] as Record<string, unknown> | undefined)?.['definitions']).toBeDefined()
     expect(issues).toEqual([])
   })
 
@@ -429,8 +435,8 @@ describe('rebase-component-refs', () => {
     )
     const defs = rebased['$defs'] as Record<string, Record<string, unknown>>
     const properties = rebased['properties'] as Record<string, Record<string, string>>
-    const pKey = (properties['p']?.['$ref'] as string).replace('#/$defs/', '')
-    const qKey = (properties['q']?.['$ref'] as string).replace('#/$defs/', '')
+    const pKey = String(properties['p']?.['$ref']).replace('#/$defs/', '')
+    const qKey = String(properties['q']?.['$ref']).replace('#/$defs/', '')
     // Two different schemas must stay two different entries.
     expect(pKey).not.toBe(qKey)
     expect(defs[pKey]).toEqual({ type: 'integer' })
@@ -452,9 +458,9 @@ describe('rebase-component-refs', () => {
     const defs = rebased['$defs'] as Record<string, Record<string, unknown>>
     expect(rebased['$ref']).toBe('#/$defs/node')
     // The copy keeps the self-reference resolvable within the extracted schema.
-    expect((defs['node']?.['properties'] as Record<string, Record<string, unknown>>)['next']?.['$ref']).toBe(
-      '#/$defs/node',
-    )
+    expect(
+      (defs['node']?.['properties'] as Record<string, Record<string, unknown>> | undefined)?.['next']?.['$ref'],
+    ).toBe('#/$defs/node')
     expect(issues).toEqual([])
   })
 
@@ -470,8 +476,9 @@ describe('rebase-component-refs', () => {
     }
     const rebased = rebaseComponentRefs({ $ref: '#/components/schemas/A' }, shared, 'asyncapi', issues, '#/x')
     const defs = rebased['$defs'] as Record<string, Record<string, unknown>>
-    const componentRef = ((defs['A']?.['properties'] as Record<string, Record<string, string>>)['s']?.['$ref'] ??
-      '') as string
+    const componentRef = ((defs['A']?.['properties'] as Record<string, Record<string, string>> | undefined)?.['s']?.[
+      '$ref'
+    ] ?? '') as string
     expect(defs[componentRef.replace('#/$defs/', '')]).toEqual({ type: 'string' })
     expect(issues).toEqual([])
   })
@@ -498,8 +505,9 @@ describe('rebase-component-refs', () => {
     // The payload's own def keeps its name and its integer shape...
     expect(defs['Shared']).toEqual({ type: 'integer' })
     // ...while the component's ref lands on a copy of the DOCUMENT root's string.
-    const componentRef = ((defs['A']?.['properties'] as Record<string, Record<string, string>>)['s']?.['$ref'] ??
-      '') as string
+    const componentRef = ((defs['A']?.['properties'] as Record<string, Record<string, string>> | undefined)?.['s']?.[
+      '$ref'
+    ] ?? '') as string
     expect(componentRef).not.toBe('#/$defs/Shared')
     expect(defs[componentRef.replace('#/$defs/', '')]).toEqual({ type: 'string' })
     expect(issues).toEqual([])
@@ -529,7 +537,9 @@ describe('rebase-component-refs', () => {
     )
     expect(rebased['$ref']).toBe('#/$defs/A-d/dependencies/definitions')
     const hoisted = (rebased['$defs'] as Record<string, Record<string, unknown>>)['A-d']
-    expect((hoisted?.['dependencies'] as Record<string, unknown>)['definitions']).toEqual({ type: 'string' })
+    expect((hoisted?.['dependencies'] as Record<string, unknown> | undefined)?.['definitions']).toEqual({
+      type: 'string',
+    })
     expect(issues).toEqual([])
   })
 
@@ -590,8 +600,9 @@ describe('rebase-component-refs', () => {
     // ...and so must a component-internal ref spelled the same way.
     const internal = rebaseComponentRefs({ $ref: '#/components/schemas/B' }, spaced, 'asyncapi', issues, '#/x')
     const defs = internal['$defs'] as Record<string, Record<string, unknown>>
-    const innerRef = ((defs['B']?.['properties'] as Record<string, Record<string, string>>)['d']?.['$ref'] ??
-      '') as string
+    const innerRef = ((defs['B']?.['properties'] as Record<string, Record<string, string>> | undefined)?.['d']?.[
+      '$ref'
+    ] ?? '') as string
     expect(defs[innerRef.replace('#/$defs/', '')]).toEqual({ type: 'string' })
     expect(issues).toEqual([])
   })

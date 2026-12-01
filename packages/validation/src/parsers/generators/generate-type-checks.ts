@@ -754,7 +754,7 @@ const canTrustInlineObjectCheck = (
   if (hasAllOf(schema) || hasOneOf(schema) || hasAnyOf(schema) || 'not' in schema) return false
   if ('patternProperties' in schema || 'if' in schema) return false
   if (hasAdditionalProperties(schema) && typeof schema.additionalProperties !== 'boolean') return false
-  const record = schema as Record<string, unknown>
+  const record = schema as unknown as Record<string, unknown>
   if (KEYWORDS_INLINE_CHECK_IGNORES.some((keyword) => keyword in record)) return false
 
   return Object.values(schema.properties).every((propSchema) => canTrustPropertyCheck(propSchema, rootSchema, visiting))

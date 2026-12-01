@@ -3293,7 +3293,7 @@ const booleanArrayExpr = (schema: JSONSchema, acc: string, ctx: GuardContext): s
     // matches the slow path's — for object items in a reordered key order, and
     // for the `NaN`/`null` pair a `JSON.stringify` projection used to conflate.
     parts.push(
-      arrayItemsAreScalarOnly(schema as Record<string, unknown>)
+      arrayItemsAreScalarOnly(schema as unknown as Record<string, unknown>)
         ? `new Set(${acc} as unknown[]).size === ${acc}.length`
         : `allUnique(${acc} as unknown[])`,
     )

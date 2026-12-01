@@ -27,3 +27,15 @@ updates:
     groups:
       bun:
         patterns: ["*"]
+    # Majors these packages shipped that the workspace can't take as a plain
+    # bump. TypeScript 7 drops the JS compiler API (`transpileModule`,
+    # `createProgram`) the test helpers compile generated code with. Effect 4
+    # rewrote the Schema module the Effect adapter targets. yargs 18 requires
+    # Node ^20.19, above the `node >=20` floor @amritk/mjst advertises.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: effect
+        update-types: ["version-update:semver-major"]
+      - dependency-name: yargs
+        update-types: ["version-update:semver-major"]

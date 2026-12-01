@@ -205,7 +205,7 @@ export const backstopReason = (schema: JSONSchema, context: StrictAssertionConte
  */
 export const backstopSchema = (schema: JSONSchema, reason: string): JSONSchema => {
   if (reason !== 'constraints' && reason !== 'items') return schema
-  const record = schema as Record<string, unknown>
+  const record = schema as unknown as Record<string, unknown>
   const residual: Record<string, unknown> = {}
   for (const keyword of [
     'type',
@@ -550,7 +550,7 @@ const nullableObjectShapeChecks = (
 const objectShapeResidual = (schema: JSONSchema, context: StrictAssertionContext): JSONSchema | null => {
   if (!isSchemaObject(schema) || !hasType(schema) || schema.type !== 'object') return null
   if (shapeIsDelegated(schema, context)) return null
-  const record = schema as Record<string, unknown>
+  const record = schema as unknown as Record<string, unknown>
   const residual: Record<string, unknown> = { type: 'object' }
   if (hasProperties(schema)) residual['properties'] = record['properties']
   if (hasRequired(schema)) residual['required'] = record['required']

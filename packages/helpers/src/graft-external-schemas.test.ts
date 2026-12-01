@@ -70,7 +70,9 @@ describe('graft-external-schemas', () => {
       },
     ).document
     const normalized = normalizeRefScopes(grafted) as Record<string, Record<string, Record<string, unknown>>>
-    const anyOf = (normalized['$defs']?.['name-defs']?.['$defs'] as Record<string, Record<string, unknown[]>>)['orNull']
+    const anyOf = (
+      normalized['$defs']?.['name-defs']?.['$defs'] as Record<string, Record<string, unknown[]>> | undefined
+    )?.['orNull']
 
     expect(anyOf?.['anyOf']?.[1]).toEqual({ $ref: '#/$defs/name-defs' })
   })

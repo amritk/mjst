@@ -514,7 +514,7 @@ describe('walk-ref-graph', () => {
 
     const root = collect(schema, 'Doc')[0]
 
-    expect((root?.schema as Record<string, unknown>)['default']).toEqual({ $defs: { a: true }, b: false })
+    expect((root?.schema as Record<string, unknown> | undefined)?.['default']).toEqual({ $defs: { a: true }, b: false })
   })
 
   // `expandBooleanDefinitions` runs before any guarded walker, so an unguarded

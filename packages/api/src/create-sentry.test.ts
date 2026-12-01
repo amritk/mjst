@@ -36,7 +36,7 @@ describe('create-sentry', () => {
     expect(response.body).toEqual({ error: 'internal_error' })
 
     expect(captured).toHaveLength(1)
-    expect((captured[0]?.error as Error).message).toBe('database is on fire')
+    expect((captured[0]?.error as Error | undefined)?.message).toBe('database is on fire')
     // The route pattern, not the concrete URL — that is what groups issues.
     expect(captured[0]?.info.route).toBe('/things/{id}')
     expect(captured[0]?.info.method).toBe('GET')

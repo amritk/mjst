@@ -309,7 +309,7 @@ describe('cli-e2e', () => {
     })
 
     expect(probes.valid?.ok).toBe(true)
-    expect((probes.valid?.value as { axiom: { kind: string } }).axiom.kind).toBe('assume')
+    expect((probes.valid?.value as { axiom: { kind: string } } | undefined)?.axiom.kind).toBe('assume')
     expect(probes.badKind?.ok).toBe(false)
     expect(probes.badKind?.error).toContain('must be one of')
   })
@@ -323,7 +323,7 @@ describe('cli-e2e', () => {
     })
 
     expect(probes.badKind?.ok).toBe(true)
-    const kind = (probes.badKind?.value as { axiom: { kind: string } }).axiom.kind
+    const kind = (probes.badKind?.value as { axiom: { kind: string } } | undefined)?.axiom.kind
     expect(['assume', 'derive']).toContain(kind)
   })
 
@@ -355,7 +355,7 @@ describe('cli-e2e', () => {
     })
 
     expect(probes.coerced?.ok).toBe(true)
-    const steps = (probes.coerced?.value as { steps: { kind: string }[] }).steps
+    const steps = (probes.coerced?.value as { steps: { kind: string }[] } | undefined)?.steps ?? []
     expect(steps[1]?.kind).toBe('auto')
     expect(['manual', 'auto']).toContain(steps[0]?.kind)
   })
