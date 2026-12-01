@@ -1,5 +1,14 @@
 # @amritk/generate-examples
 
+## 0.8.13
+
+### Patch Changes
+
+- 3f17e59: Depend on `json-schema-typed` ^9, whose `JSONSchema` types the published declarations reference.
+- Updated dependencies [3f17e59]
+  - @amritk/helpers@0.26.1
+  - @amritk/runtime-validators@0.15.2
+
 ## 0.8.12
 
 ### Patch Changes

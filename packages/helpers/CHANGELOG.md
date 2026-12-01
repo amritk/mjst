@@ -1,5 +1,11 @@
 # @amritk/helpers
 
+## 0.26.1
+
+### Patch Changes
+
+- 3f17e59: Depend on `json-schema-typed` ^9, whose `JSONSchema` types the published declarations reference.
+
 ## 0.26.0
 
 ### Minor Changes
