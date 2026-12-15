@@ -1,5 +1,12 @@
 # @amritk/generate-validators
 
+## 0.19.10
+
+### Patch Changes
+
+- Updated dependencies [5f91395]
+  - @amritk/validation@0.6.3
+
 ## 0.19.9
 
 ### Patch Changes

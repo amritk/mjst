@@ -1,5 +1,11 @@
 # @amritk/validation
 
+## 0.6.3
+
+### Patch Changes
+
+- 5f91395: Coercing parsers no longer replace an explicit `null` on a required property whose schema checks nothing (a type-less schema, a union or `allOf` whose branches check nothing, an unresolvable or cyclic `$ref`). The generated code used `input.x ?? <default>`, which treated `null` as missing; it now fills the default only when the key is absent.
+
 ## 0.6.2
 
 ### Patch Changes

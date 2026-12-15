@@ -1,5 +1,17 @@
 # @amritk/mjst
 
+## 0.28.3
+
+### Patch Changes
+
+- f6a83bc: `mjst lint` and `@amritk/lint` start faster when they don't need the JSON Schema validator or the YAML parser. A lint run loads `@amritk/runtime-validators` only when its ruleset has a `schema` rule or a custom function, and it loads `@amritk/yaml` only when it parses YAML. A tiny JSON spec with a core-functions ruleset now loads neither. The public API is unchanged and nothing synchronous became async. On Node 20.0–20.18 and 22.0–22.11, which cannot `require()` an ES module, both modules are still imported up front, as before.
+- Updated dependencies [5f91395]
+- Updated dependencies [f6a83bc]
+- Updated dependencies [e0a95a9]
+  - @amritk/validation@0.6.3
+  - @amritk/lint@0.10.2
+  - @amritk/adapters@0.6.11
+
 ## 0.28.2
 
 ### Patch Changes
