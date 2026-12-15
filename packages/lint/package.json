@@ -50,6 +50,19 @@
     "prebench:node": "bun run build && bun run --filter='@amritk/runtime-validators' --filter='@amritk/yaml' --filter='@amritk/resolve-refs' build",
     "bench:node": "node ./bench/run.ts"
   },
+  "imports": {
+    "#lint-deferred": {
+      "types": "./src/deferred/eager.ts",
+      "development": {
+        "bun": "./src/deferred/lazy.ts",
+        "module-sync": "./src/deferred/lazy.ts",
+        "default": "./src/deferred/eager.ts"
+      },
+      "bun": "./dist/deferred/lazy.js",
+      "module-sync": "./dist/deferred/lazy.js",
+      "default": "./dist/deferred/eager.js"
+    }
+  },
   "exports": {
     "./package.json": "./package.json",
     ".": {

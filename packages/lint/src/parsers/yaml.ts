@@ -1,7 +1,8 @@
-import { parseAllDocuments, type YamlDocument } from '@amritk/yaml'
+import type { YamlDocument } from '@amritk/yaml'
 
 import { createLineMap } from './lines'
 import { DiagnosticSeverity, type IDiagnostic, type IParseResult, type IParserOptions } from './types'
+import { parseAllDocuments } from './yaml-lib'
 import { createYamlLocator } from './yaml-locator'
 import { reportNonFinite } from './yaml-non-finite'
 

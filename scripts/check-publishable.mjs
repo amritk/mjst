@@ -91,12 +91,12 @@ export const checkPublishable = (dir) => {
     problems.push(`the manifest points at files that do not exist — run \`bun run build\`:\n  ${missing.join('\n  ')}`)
   }
 
-  if (hasDevelopmentCondition(pkg.exports ?? {})) {
+  if (hasDevelopmentCondition(pkg.exports ?? {}) || hasDevelopmentCondition(pkg.imports ?? {})) {
     // The condition points at `./src/*.ts`. `@amritk/helpers` ships four of those
     // files outright, so for that package it resolves rather than failing — which
     // is the quiet version of this bug and the reason it is checked here at all.
     problems.push(
-      'exports still carries a `development` condition — run `bun run scripts/strip-development-exports.ts`',
+      'exports or imports still carries a `development` condition — run `bun run scripts/strip-development-exports.ts`',
     )
   }
 

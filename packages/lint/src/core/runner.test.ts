@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { builtinFunctions } from '../functions'
+import * as validator from '../functions/validator'
 import { createDocument } from './document'
 import * as jsonpath from './jsonpath'
 import { createRuleset } from './ruleset'
@@ -13,6 +14,13 @@ import type { JsonPath, RulesetDefinition, RulesetFunction } from './types'
 vi.mock('./jsonpath', async (importOriginal) => {
   const original = await importOriginal<typeof import('./jsonpath')>()
   return { ...original, matchPath: vi.fn(original.matchPath) }
+})
+
+// Watch the validator preload, so a test can tell whether a run loaded
+// `@amritk/runtime-validators` before its rules ran.
+vi.mock('../functions/validator', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../functions/validator')>()
+  return { ...original, preloadValidator: vi.fn(original.preloadValidator) }
 })
 
 const SPEC = `openapi: 3.1.0
@@ -36,6 +44,7 @@ const run = (definition: RulesetDefinition, functions: Record<string, RulesetFun
 describe('runner', () => {
   beforeEach(() => {
     vi.mocked(jsonpath.matchPath).mockClear()
+    vi.mocked(validator.preloadValidator).mockClear()
   })
 
   it('never builds a path for a match that yields no finding', async () => {
@@ -261,5 +270,41 @@ paths:
       ['components', 'schemas', 'Pet', 'type'],
       ['components', 'schemas', 'Pet', 'type'],
     ])
+  })
+
+  it('does not load the validator for a ruleset without a schema rule', async () => {
+    await run({ rules: { 'has-paths': { given: '$', then: { field: 'paths', function: 'truthy' } } } })
+    expect(validator.preloadValidator).not.toHaveBeenCalled()
+  })
+
+  it('loads the validator before a schema rule runs', async () => {
+    const findings = await run({
+      rules: {
+        'has-info': {
+          given: '$',
+          then: { function: 'schema', functionOptions: { schema: { type: 'object', required: ['info'] } } },
+        },
+      },
+    })
+    expect(validator.preloadValidator).toHaveBeenCalledOnce()
+    expect(findings.map((finding) => finding.message)).toEqual(["value must have required property 'info'"])
+  })
+
+  it('loads the validator for a custom function, which may call schema itself', async () => {
+    await run({ rules: { custom: { given: '$', then: { function: 'custom' } } } }, { custom: () => [] })
+    expect(validator.preloadValidator).toHaveBeenCalledOnce()
+  })
+
+  it('does not load the validator for a disabled schema rule', async () => {
+    await run({
+      rules: {
+        'has-info': {
+          given: '$',
+          severity: 'off',
+          then: { function: 'schema', functionOptions: { schema: { required: ['info'] } } },
+        },
+      },
+    })
+    expect(validator.preloadValidator).not.toHaveBeenCalled()
   })
 })

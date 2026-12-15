@@ -12,9 +12,9 @@ const execFileAsync = promisify(execFile)
 
 /**
  * Pins what a small `mjst lint` run loads. Module loading is most of what such a
- * run costs, so `fast-glob` and `@amritk/resolve-refs` are only imported once the
- * run needs them — and a stray static import anywhere on the path would quietly
- * undo that. These run the built CLI under plain `node` with a resolve hook that
+ * run costs, so `fast-glob`, `@amritk/resolve-refs`, `@amritk/runtime-validators`
+ * and `@amritk/yaml` are only imported once the run needs them — and a stray
+ * static import anywhere on the path would quietly undo that. These run the built CLI under plain `node` with a resolve hook that
  * records every module it loads.
  *
  * Requires a prior `bun run build`; run via `bun run test:dist`.
@@ -93,6 +93,17 @@ describe('lint-startup', () => {
     expect(loaded).toContain('/lint/dist/index.js')
     expect(loaded).not.toContain('fast-glob')
     expect(loaded).not.toContain('resolve-refs')
+    expect(loaded).not.toContain('runtime-validators')
+    expect(loaded).not.toContain('/yaml/dist/')
+  })
+
+  it('loads neither the validator nor the YAML parser for a JSON document without a schema rule', async () => {
+    const { stdout, loaded } = await lintTraced([join(dir, 'spec.json'), '-r', join(dir, 'ruleset.json')], 'resolved')
+
+    expect(stdout).toContain('info-title')
+    expect(loaded).toContain('resolve-refs')
+    expect(loaded).not.toContain('runtime-validators')
+    expect(loaded).not.toContain('/yaml/dist/')
   })
 
   it('loads what the run needs once it needs it', async () => {
@@ -101,29 +112,47 @@ describe('lint-startup', () => {
     expect(stdout).toContain('info-contact')
     expect(loaded).toContain('fast-glob')
     expect(loaded).toContain('resolve-refs')
+    expect(loaded).toContain('runtime-validators')
   })
 
-  // `@amritk/runtime-validators` stays a static import of the library: `schema`
-  // and `createLinter().run()` are public and reach it without any async step to
-  // load it in, and `require()` of an ES module — the only synchronous way left —
-  // is missing on Node 20.0–20.18 and 22.0–22.11, which `engines` still allows.
-  // Turning `require(esm)` off stands in for those runtimes.
-  it('validates through createLinter and a direct schema call without require(esm)', async () => {
-    const lint = pathToFileURL(join(ROOT, 'packages/lint/dist/index.js')).href
-    const script = `
-      const { createDocument, createLinter, createRuleset, schema } = await import(${JSON.stringify(lint)})
-      const ruleset = createRuleset(${SCHEMA_RULESET})
-      const findings = await createLinter(ruleset).run(createDocument('{"info":{}}'))
-      const direct = schema(1, { schema: { type: 'string' } }, { path: [] })
-      console.log(JSON.stringify({ codes: findings.map((f) => f.code), direct: direct.map((r) => r.message) }))
-    `
-    const { stdout } = await execFileAsync('node', [
-      '--no-experimental-require-module',
-      '--input-type=module',
-      '-e',
-      script,
-    ])
+  // `schema()`, `createLinter().run()` and `parseWithPointers` are public and
+  // synchronous up to where they need the validator or the YAML parser. Where
+  // `require()` of an ES module exists they load it then; where it does not
+  // (Node 20.0–20.18 and 22.0–22.11, which `engines` still allows) the library
+  // falls back to static imports. Turning `require(esm)` off stands in for those
+  // runtimes. The direct calls come first, so no run has loaded anything yet.
+  const DIRECT = `
+    const { createDocument, createLinter, createRuleset, parseWithPointers, schema } = await import(${JSON.stringify(
+      pathToFileURL(join(ROOT, 'packages/lint/dist/index.js')).href,
+    )})
+    const direct = schema(1, { schema: { type: 'string' } }, { path: [] })
+    const yaml = parseWithPointers('a:\\n  - 1\\n')
+    const ruleset = createRuleset(${SCHEMA_RULESET})
+    const findings = await createLinter(ruleset).run(createDocument('info: {}\\n'))
+    console.log(JSON.stringify({
+      direct: direct.map((r) => r.message),
+      yaml: [yaml.data, yaml.getLocationForJsonPath(['a', 0]).range.start],
+      codes: findings.map((f) => f.code),
+    }))
+  `
+  const EXPECTED = {
+    direct: ['value must be string'],
+    yaml: [{ a: [1] }, { line: 1, character: 4 }],
+    codes: ['info-contact'],
+  }
 
-    expect(JSON.parse(stdout)).toEqual({ codes: ['info-contact'], direct: ['value must be string'] })
+  it.each([
+    ['with require(esm)', []],
+    ['without require(esm)', ['--no-experimental-require-module']],
+  ])('validates and parses YAML through the synchronous entry points %s', async (_, flags) => {
+    const { stdout } = await execFileAsync('node', [...flags, '--input-type=module', '-e', DIRECT])
+    expect(JSON.parse(stdout)).toEqual(EXPECTED)
+  })
+
+  it('validates and parses YAML through the synchronous entry points under Bun', async () => {
+    const script = join(dir, 'direct.mjs')
+    await writeFile(script, DIRECT)
+    const { stdout } = await execFileAsync('bun', [script])
+    expect(JSON.parse(stdout)).toEqual(EXPECTED)
   })
 })

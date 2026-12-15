@@ -1,7 +1,8 @@
-import { isAlias, isMap, isSeq, type YamlDocument, type YamlNode } from '@amritk/yaml'
+import type { YamlDocument, YamlNode } from '@amritk/yaml'
 
 import type { LineMap } from './lines'
 import type { ILocation, JsonPath } from './types'
+import { isAlias, isMap, isSeq } from './yaml-lib'
 import { createMergeResolver } from './yaml-merge-key'
 
 /**
