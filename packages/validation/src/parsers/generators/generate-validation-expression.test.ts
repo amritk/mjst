@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { generateValidationExpression } from './generate-validation-expression'
 
 describe('generate-validation-expression', () => {
-  it('returns accessor with nullish coalescing for non-schema objects when required', () => {
+  it('fills a required non-schema-object value only when it is absent', () => {
     const result = generateValidationExpression('name', true, '""', true)
-    expect(result).toBe('input?.["name"] ?? ""')
+    expect(result).toBe('input?.["name"] === undefined ? "" : input?.["name"]')
   })
 
   it('returns accessor without default for non-schema objects when optional', () => {
@@ -304,7 +304,7 @@ describe('generate-validation-expression', () => {
     const visitedRefs = new Set(['#/$defs/Node'])
     const result = generateValidationExpression('node', schema, '{}', true, rootSchema, visitedRefs)
 
-    expect(result).toBe('input?.["node"] ?? {}')
+    expect(result).toBe('input?.["node"] === undefined ? {} : input?.["node"]')
   })
 
   it('handles unresolvable $ref', () => {
@@ -312,7 +312,7 @@ describe('generate-validation-expression', () => {
     const schema = { $ref: '#/$defs/NonExistent' }
     const result = generateValidationExpression('data', schema, '{}', true, rootSchema)
 
-    expect(result).toBe('input?.["data"] ?? {}')
+    expect(result).toBe('input?.["data"] === undefined ? {} : input?.["data"]')
   })
 
   it('generates oneOf validation without discriminator', () => {
@@ -406,7 +406,7 @@ describe('generate-validation-expression', () => {
     const schema = { description: 'Any value' }
     const result = generateValidationExpression('data', schema, 'null', true)
 
-    expect(result).toBe('input?.["data"] ?? null')
+    expect(result).toBe('input?.["data"] === undefined ? null : input?.["data"]')
   })
 
   it('passes an optional field through when the schema has no type or enum', () => {
@@ -527,28 +527,28 @@ describe('generate-validation-expression', () => {
     const schema = { oneOf: [] }
     const result = generateValidationExpression('value', schema, 'null', true)
 
-    expect(result).toBe('input?.["value"] ?? null')
+    expect(result).toBe('input?.["value"] === undefined ? null : input?.["value"]')
   })
 
   it('handles empty anyOf array', () => {
     const schema = { anyOf: [] }
     const result = generateValidationExpression('value', schema, 'null', true)
 
-    expect(result).toBe('input?.["value"] ?? null')
+    expect(result).toBe('input?.["value"] === undefined ? null : input?.["value"]')
   })
 
   it('handles empty allOf array', () => {
     const schema = { allOf: [] }
     const result = generateValidationExpression('value', schema, 'null', true)
 
-    expect(result).toBe('input?.["value"] ?? null')
+    expect(result).toBe('input?.["value"] === undefined ? null : input?.["value"]')
   })
 
   it('handles empty enum array', () => {
     const schema = { enum: [] }
     const result = generateValidationExpression('value', schema, 'null', true)
 
-    expect(result).toBe('input?.["value"] ?? null')
+    expect(result).toBe('input?.["value"] === undefined ? null : input?.["value"]')
   })
 
   it('combines multiple string constraints', () => {
@@ -674,7 +674,7 @@ describe('generate-validation-expression', () => {
     const schema = { $ref: '#/$defs/Something' }
     const result = generateValidationExpression('data', schema, '{}', true)
 
-    expect(result).toBe('input?.["data"] ?? {}')
+    expect(result).toBe('input?.["data"] === undefined ? {} : input?.["data"]')
   })
 
   it('generates validation for integer with all numeric constraints', () => {
@@ -824,12 +824,12 @@ describe('generate-validation-expression', () => {
     expect(result).toContain('typeof input?.["value"] === "number"')
   })
 
-  it('falls back to nullish coalescing when allOf sub-schemas produce no checks', () => {
+  it('fills only an absent value when allOf sub-schemas produce no checks', () => {
     // Empty sub-schemas produce no checks so allChecks.length === 0 (line 132)
     const schema = { allOf: [{}, {}] }
     const result = generateValidationExpression('value', schema, '"default"', true)
 
-    expect(result).toBe('input?.["value"] ?? "default"')
+    expect(result).toBe('input?.["value"] === undefined ? "default" : input?.["value"]')
   })
 
   it('combines multiple not-schema checks with && inside negation', () => {
@@ -882,7 +882,7 @@ describe('generate-validation-expression', () => {
     const schema = { 'x-mjst': { instanceOf: 'CustomThing' } }
     const result = generateValidationExpression('value', schema, '{}', true)
 
-    expect(result).toBe('input?.["value"] ?? {}')
+    expect(result).toBe('input?.["value"] === undefined ? {} : input?.["value"]')
   })
 
   it('checks typeof bigint for a required x-mjst primitive field', () => {

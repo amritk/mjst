@@ -11,10 +11,10 @@ describe('generate-non-discriminated-union-validation', () => {
     expect(result).toContain('||')
   })
 
-  it('returns fallback with nullish coalescing when required and no checks', () => {
+  it('fills only an absent value when required and no checks', () => {
     const schemas = [{ description: 'no type' }]
     const result = generateNonDiscriminatedUnionValidation('value', schemas, '""', true)
-    expect(result).toBe('value ?? ""')
+    expect(result).toBe('value === undefined ? "" : value')
   })
 
   it('returns accessor when not required and no checks', () => {
@@ -46,7 +46,7 @@ describe('generate-non-discriminated-union-validation', () => {
 
   it('handles empty schemas array when required', () => {
     const result = generateNonDiscriminatedUnionValidation('value', [], '""', true)
-    expect(result).toBe('value ?? ""')
+    expect(result).toBe('value === undefined ? "" : value')
   })
 
   it('handles empty schemas array when not required', () => {

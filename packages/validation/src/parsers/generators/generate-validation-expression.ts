@@ -33,6 +33,7 @@ import {
 } from '@amritk/helpers/schema-guards'
 import { maxLengthPassExpr, minLengthPassExpr } from '@amritk/helpers/string-length-check'
 import type { JSONSchema } from 'json-schema-typed/draft-2020-12'
+import { fillWhenAbsent } from '#parsers/helpers/fill-when-absent'
 import { findDiscriminator } from '#parsers/helpers/find-discriminator'
 
 import { generateDiscriminatedUnionValidation } from './generate-discriminated-union-validation'
@@ -397,7 +398,7 @@ export const generateValidationExpression = (
   const checks: string[] = []
 
   if (!isSchemaObject(schema)) {
-    return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+    return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
   }
 
   // Handle x-mjst instanceOf (e.g. Date): the value must be an instance of the
@@ -436,7 +437,7 @@ export const generateValidationExpression = (
 
     // If we have already visited this ref, we have a circular reference - return accessor to break cycle
     if (visitedRefs?.has(ref)) {
-      return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+      return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
     }
 
     const resolvedSchema = resolveRef(ref, rootSchema)
@@ -495,7 +496,7 @@ export const generateValidationExpression = (
       // returned a value that did not equal the one it had just accepted.
       return `${combinedCheck} ? ${accessor} : ${isRequired ? defaultValue : 'undefined'}`
     }
-    return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+    return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
   }
 
   // Handle not (negation - value must NOT match this schema)
@@ -535,11 +536,10 @@ export const generateValidationExpression = (
   }
 
   if (!hasType(schema) && !hasEnum(schema)) {
-    // A type-less schema constrains nothing this expression can check, so an
-    // optional property is passed through untouched — `?? default` would have
-    // conjured a value for a key the input never had (and replaced an explicit
-    // `null` with the default).
-    return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+    // A type-less schema constrains nothing this expression can check, so the
+    // value passes through untouched: an optional key stays absent, and a
+    // required one takes the default only when the input never carried it.
+    return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
   }
 
   // Tuple `prefixItems`: coerce each declared position through its own subschema
@@ -691,7 +691,7 @@ export const generateValidationExpression = (
 
   // Combine all checks
   if (checks.length === 0) {
-    return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+    return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
   }
 
   let combinedCheck = checks[0]

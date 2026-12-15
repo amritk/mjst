@@ -22,7 +22,7 @@ describe('generate-discriminated-union-validation', () => {
   it('returns fallback expression when no schemas have discriminator values', () => {
     const schemas = [{ type: 'object' as const, properties: { name: { type: 'string' as const } } }]
     const result = generateDiscriminatedUnionValidation('value', schemas, 'kind', '{}', true)
-    expect(result).toBe('value ?? {}')
+    expect(result).toBe('value === undefined ? {} : value')
   })
 
   it('returns accessor when not required and no discriminator values', () => {
@@ -62,7 +62,7 @@ describe('generate-discriminated-union-validation', () => {
 
   it('handles empty schemas array', () => {
     const result = generateDiscriminatedUnionValidation('value', [], 'type', '{}', true)
-    expect(result).toBe('value ?? {}')
+    expect(result).toBe('value === undefined ? {} : value')
   })
 
   it('skips schemas without a discriminator value', () => {
