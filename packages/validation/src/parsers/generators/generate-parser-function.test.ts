@@ -200,7 +200,7 @@ describe('generate-parser-function', () => {
   const out: Record<string, unknown> = {
     ...input,
   };
-  if (_contact !== undefined) out["contact"] = _contact ?? undefined;
+  if (_contact !== undefined) out["contact"] = _contact;
   return out as unknown as User;
 }`,
     )
@@ -3364,5 +3364,34 @@ describe('generate-parser-function', () => {
         expect(() => p({ entry: [7, 'zzz'] })).toThrow(/'entry'\[1\] must be one of/)
       })
     })
+  })
+
+  // A required property whose schema constrains nothing used to emit
+  // `input.x ?? <default>`, and `??` replaced an explicit `null` too, although
+  // `null` is a valid value for every one of these schemas.
+  it('keeps an explicit null on a required type-less property', () => {
+    const parse = evalGenerated<(input: unknown) => unknown>(
+      generateParserFunction(
+        { type: 'object', properties: { x: { default: 5 } }, required: ['x'] } as JSONSchema,
+        'Root',
+        { strict: false },
+      ),
+      'parseRoot',
+    )
+    expect(parse({ x: null })).toEqual({ x: null })
+    expect(parse({ x: 'kept' })).toEqual({ x: 'kept' })
+    expect(parse({})).toEqual({ x: 5 })
+  })
+
+  it('keeps an explicit null on a required union whose branches check nothing', () => {
+    const parse = evalGenerated<(input: unknown) => unknown>(
+      generateParserFunction(
+        { type: 'object', properties: { x: { anyOf: [{}, { default: 1 }] } }, required: ['x'] } as JSONSchema,
+        'Root',
+        { strict: false },
+      ),
+      'parseRoot',
+    )
+    expect(parse({ x: null })).toEqual({ x: null })
   })
 })

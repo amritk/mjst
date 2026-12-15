@@ -1,4 +1,5 @@
 import type { JSONSchema } from 'json-schema-typed/draft-2020-12'
+import { fillWhenAbsent } from '#parsers/helpers/fill-when-absent'
 
 import { generateSchemaChecks } from './generate-schema-checks'
 
@@ -27,7 +28,7 @@ export const generateNonDiscriminatedUnionValidation = (
   }
 
   if (cases.length === 0) {
-    return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+    return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
   }
 
   // Try each schema in order

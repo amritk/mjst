@@ -1,4 +1,5 @@
 import type { JSONSchema } from 'json-schema-typed/draft-2020-12'
+import { fillWhenAbsent } from '#parsers/helpers/fill-when-absent'
 import { getDiscriminatorValue } from '#parsers/helpers/get-discriminator-value'
 
 import { generateSchemaChecks } from './generate-schema-checks'
@@ -49,7 +50,7 @@ export const generateDiscriminatedUnionValidation = (
   }
 
   if (branches.length === 0) {
-    return isRequired ? `${accessor} ?? ${defaultValue}` : accessor
+    return isRequired ? fillWhenAbsent(accessor, defaultValue) : accessor
   }
 
   // When no discriminant matches, a required union coerces to the shared default;
