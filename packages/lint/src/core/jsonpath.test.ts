@@ -168,6 +168,18 @@ describe('jsonpath queryMany', () => {
     expect(paths(true)).toStrictEqual(['a.s.description', 'a.s.nested.description', 'c.t.description'])
   })
 
+  it('starts every walk that skips revisits with no record of an earlier walk', () => {
+    // The record of entered objects is made per walk: one kept across calls would
+    // skip the shared object on its first entry the next time the same tree is linted.
+    const shared = { description: 'x' }
+    const tree = { a: { s: shared }, b: { s: shared } }
+    const compiled = [compileQuery('$..description')]
+    const paths = () =>
+      queryManyNodes(tree, compiled, [], { skipRevisits: true })[0]?.map((node) => matchPath(node).join('.'))
+    expect(paths()).toStrictEqual(['a.s.description'])
+    expect(paths()).toStrictEqual(['a.s.description'])
+  })
+
   it('keeps every route for a query that can see it', () => {
     const shared = { leaf: { description: 'x' } }
     const tree = { a: { s: shared }, b: { s: shared } }
