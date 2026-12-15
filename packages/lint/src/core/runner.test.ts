@@ -220,6 +220,58 @@ describe('runner', () => {
     expect(diagnostics.map((d) => d.path)).toEqual([['openapi']])
   })
 
+  it('gives the right path on a resolved tree to a function that reads it and one that does not', async () => {
+    // One object stands at both `$ref` sites, so the walk skips its second entry
+    // under the same key: findings land once per authored node either way.
+    const document = createDocument(`openapi: 3.1.0
+components:
+  schemas:
+    Pet:
+      type: object
+paths:
+  /a:
+    get:
+      schema:
+        $ref: '#/components/schemas/Pet'
+  /b:
+    get:
+      schema:
+        $ref: '#/components/schemas/Pet'
+`)
+    const pet = { type: 'object' }
+    const resolved = {
+      openapi: '3.1.0',
+      components: { schemas: { Pet: pet } },
+      paths: { '/a': { get: { schema: pet } }, '/b': { get: { schema: pet } } },
+    }
+    const seen: JsonPath[] = []
+    const record: RulesetFunction = (_input, _options, context) => {
+      seen.push(context.path)
+      return [{ message: 'typed' }]
+    }
+    const lintWith = (fn: string) =>
+      createLinter(
+        createRuleset(
+          { rules: { typed: { given: '$..type', severity: 'error', resolved: true, then: { function: fn } } } },
+          { functions: { ...builtinFunctions, record } },
+        ),
+      ).run(document, { resolved })
+
+    const reading = await lintWith('record')
+    expect(seen).toEqual([
+      ['components', 'schemas', 'Pet', 'type'],
+      ['paths', '/a', 'get', 'schema', 'type'],
+    ])
+    const falsy = await lintWith('falsy')
+    // Both entries trace back to the one authored `type`, under `Pet`; `Linter.run`
+    // returns them before `lint` drops the duplicate.
+    expect(reading.map((d) => d.path)).toEqual(falsy.map((d) => d.path))
+    expect(falsy.map((d) => d.path)).toEqual([
+      ['components', 'schemas', 'Pet', 'type'],
+      ['components', 'schemas', 'Pet', 'type'],
+    ])
+  })
+
   it('does not load the validator for a ruleset without a schema rule', async () => {
     await run({ rules: { 'has-paths': { given: '$', then: { field: 'paths', function: 'truthy' } } } })
     expect(validator.preloadValidator).not.toHaveBeenCalled()

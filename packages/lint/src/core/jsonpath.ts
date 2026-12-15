@@ -816,7 +816,7 @@ export const queryManyNodes = (
         data,
         indices.map((d) => descents[d] as Descent),
         indices.map((d) => seeds[d] as Node[]),
-        skip,
+        skip === undefined ? undefined : createRevisits(skip),
       )
     }
     for (let d = 0; d < descents.length; d++) {
@@ -1065,6 +1065,39 @@ const getOrInsert = <K, V>(map: Map<K, V>, key: K, make: () => V): V => {
   return made
 }
 
+/** Whether entering an object through `node`, in a walk state, repeats an entry already made in it. */
+type Revisits = (child: object, node: Node, scope: Scope, nameMap: boolean) => boolean
+
+/**
+ * The revisit check for one shared walk that skips revisits (see
+ * {@link SharedWalkOptions.skipRevisits}). It records the node each object was
+ * first entered through, by walk state: whether it was entered as a name map
+ * (that flag also decides what its children match), the scope (interned, so one
+ * object per state) and the key it was entered under. Keyed state-first, so a
+ * map is made per distinct state and key.
+ *
+ * It is built here rather than as a closure inside {@link walkShared}: with the
+ * closure there, Bun often ran the whole walk in a slower mode for the rest of
+ * the process, and a three-rule pass over a large spec took about 60% longer
+ * even when it did not skip revisits at all.
+ */
+const createRevisits = (sameNode: (first: Node, again: Node) => boolean): Revisits => {
+  const entered = [new Map(), new Map()] as const satisfies readonly Map<
+    Scope,
+    Map<string | number, Map<object, Node>>
+  >[]
+  return (child, node, scope, nameMap) => {
+    const byKey = getOrInsert(entered[nameMap ? 1 : 0], scope, () => new Map())
+    const firsts = getOrInsert(byKey, node.key as string | number, () => new Map<object, Node>())
+    const first = firsts.get(child)
+    if (first === undefined) {
+      firsts.set(child, node)
+      return false
+    }
+    return sameNode(first, node)
+  }
+}
+
 /** Whether anything in `scope` can still produce a match at or under a node. */
 const isLive = (scope: Scope): boolean => scope.active.length > 0 || scope.pending.length > 0
 
@@ -1091,7 +1124,7 @@ const walkShared = (
   data: unknown,
   descents: readonly Descent[],
   seeds: Node[][],
-  sameNode: ((first: Node, again: Node) => boolean) | undefined,
+  revisits: Revisits | undefined,
 ): void => {
   const rootActive: number[] = []
   const rootPending: (readonly [number, number])[] = []
@@ -1108,28 +1141,6 @@ const walkShared = (
   // tracked only when some descent is schema-aware, which is the only reader.
   const tracksNameMaps = descents.some((descent) => descent.schemaAware)
   const nameMaps: boolean[] = [false]
-  // The node each object was first entered through, by walk state: whether it
-  // was entered as a name map (that flag also decides what its children match),
-  // the scope (interned, so one object per state) and the key it was entered
-  // under. Keyed state-first, so a map is made per distinct state and key.
-  const entered = [new Map(), new Map()] as const satisfies readonly Map<
-    Scope,
-    Map<string | number, Map<object, Node>>
-  >[]
-  /** Whether entering `child` through `node` repeats an entry already made in this state. */
-  const revisits =
-    sameNode === undefined
-      ? undefined
-      : (child: object, node: Node, scope: Scope, nameMap: boolean): boolean => {
-          const byKey = getOrInsert(entered[nameMap ? 1 : 0], scope, () => new Map())
-          const firsts = getOrInsert(byKey, node.key as string | number, () => new Map<object, Node>())
-          const first = firsts.get(child)
-          if (first === undefined) {
-            firsts.set(child, node)
-            return false
-          }
-          return sameNode(first, node)
-        }
   while (nodes.length > 0) {
     const current = nodes.pop() as Node
     const outer = scopes.pop() as Scope
