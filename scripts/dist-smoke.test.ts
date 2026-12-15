@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -67,6 +67,30 @@ const RUNTIME_HELPER_SOURCES = ['has-ref', 'is-object', 'validate-array', 'valid
   (helper) => `src/${helper}.ts`,
 )
 
+/**
+ * Whether the `#` specifier `specifier`, found in `file`, maps only to built
+ * files under its package's `./dist/` for every condition a consumer resolves:
+ * all of them but `development` (stripped on publish) and `types` (read by the
+ * type checker alone).
+ */
+const resolvesIntoDist = (file: string, specifier: string): boolean => {
+  const pkgDir = file.slice(0, file.indexOf('/dist/'))
+  const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf-8')) as { imports?: Record<string, unknown> }
+  const targets: string[] = []
+  const collect = (node: unknown): void => {
+    if (typeof node === 'string') targets.push(node)
+    else if (node !== null && typeof node === 'object') {
+      for (const [condition, value] of Object.entries(node)) {
+        if (condition !== 'development' && condition !== 'types') collect(value)
+      }
+    }
+  }
+  collect(pkg.imports?.[specifier])
+  return (
+    targets.length > 0 && targets.every((target) => target.startsWith('./dist/') && existsSync(join(pkgDir, target)))
+  )
+}
+
 describe('dist-smoke', () => {
   let workDir: string
 
@@ -95,15 +119,19 @@ describe('dist-smoke', () => {
     expect(sources.sort()).toEqual(RUNTIME_HELPER_SOURCES)
   })
 
-  it('no `#` subpath-import specifier survives into dist', async () => {
+  it('no `#` subpath-import specifier survives into dist unless it resolves into dist', async () => {
     // parsers and generate-examples declare `imports` maps such as
     // `{ "#generators/*": "./src/generators/*.ts" }` and publish them, but
-    // their `files` ships no `src/` — so any `#` specifier that
+    // their `files` ships no `src/` — so any such `#` specifier that
     // reached dist would resolve to a path missing from the tarball. tsc-alias
     // rewrites all of them today; this pins that, because the failure mode
     // (ERR_MODULE_NOT_FOUND only for installed consumers) is invisible to the
     // aliased unit tests and to a repo-local `node dist/...`, where the
-    // untrimmed source tree still satisfies the mapping.
+    // untrimmed source tree still satisfies the mapping. The one kind allowed
+    // through is a specifier kept on purpose to pick a module by runtime
+    // condition (`@amritk/lint`'s `#lint-deferred`): every target a consumer can
+    // resolve to — all but `development`, which publishing strips, and `types`,
+    // which no shipped declaration reaches — is a built file under `./dist/`.
     const files = await collectDistFiles(['.js', '.d.ts'])
     expect(files.length).toBeGreaterThan(40)
 
@@ -113,7 +141,7 @@ describe('dist-smoke', () => {
       SUBPATH_IMPORT.lastIndex = 0
       let match = SUBPATH_IMPORT.exec(source)
       while (match !== null) {
-        offenders.push(`${file.slice(ROOT.length + 1)} → ${match[2]}`)
+        if (!resolvesIntoDist(file, match[2] as string)) offenders.push(`${file.slice(ROOT.length + 1)} → ${match[2]}`)
         match = SUBPATH_IMPORT.exec(source)
       }
     }

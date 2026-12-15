@@ -1,8 +1,9 @@
-import { isMap, isScalar, isSeq, keyText, parseDocument, type YamlNode, type YamlSeq } from '@amritk/yaml'
+import type { YamlNode, YamlSeq } from '@amritk/yaml'
 import { applyEdits, findNodeAtLocation, modify, type Node, parseTree } from 'jsonc-parser'
 
 import type { ParserFormat } from './index'
 import type { JsonPath } from './types'
+import { isMap, isScalar, isSeq, keyText, parseDocument } from './yaml-lib'
 
 /**
  * A single structural edit against a parsed document, expressed in terms of JSON

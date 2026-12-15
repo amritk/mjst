@@ -1,12 +1,13 @@
-import { validate as buildValidator } from '@amritk/runtime-validators'
-
 import type { IFunctionResult, JsonPath, RulesetFunction } from '../core/types'
+import { getBuildValidator } from './validator'
 
 type RuntimeValidator = (input: unknown) => true | { valid: false; errors: { message: string; path: string }[] }
 
 // The rule's `options.schema` is a stable object, so cache the prepared
 // validator by identity. `@amritk/runtime-validators` interprets the schema at
-// runtime (no `new Function`), keeping this eval-free and dependency-light.
+// runtime (no `new Function`), keeping this eval-free and dependency-light. It
+// is loaded on first use rather than imported here (see `./validator`), so a
+// lint run that never validates against a schema does not pay for it.
 const validators = new WeakMap<object, RuntimeValidator>()
 
 const getValidator = (schema: object): RuntimeValidator => {
@@ -14,7 +15,7 @@ const getValidator = (schema: object): RuntimeValidator => {
   if (!validator) {
     // The `schema` built-in historically enforced string formats (ajv
     // `validateFormats: true`); keep that by opting into all formats here.
-    validator = buildValidator(schema, { formats: 'all' }) as RuntimeValidator
+    validator = getBuildValidator()(schema, { formats: 'all' }) as RuntimeValidator
     validators.set(schema, validator)
   }
   return validator

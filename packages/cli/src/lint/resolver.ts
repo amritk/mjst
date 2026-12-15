@@ -19,7 +19,6 @@ import {
 
 import { describeResolveError } from '../describe-resolve-error'
 import { hasExternalRefs } from '../has-external-refs'
-import { parseYamlStrict } from '../parse-yaml-strict'
 
 /** How `mjst lint` dereferences `$ref` (and `$dynamicRef`/`$recursiveRef`). */
 export type ResolverOptions = {
@@ -41,12 +40,19 @@ export type ResolverOptions = {
   allowedRoots?: string[]
 }
 
+/**
+ * `parseYamlStrict`, which a run only imports once a document has a cross-file
+ * `$ref` to follow: it pulls in the YAML parser, which a lint of a JSON
+ * document with internal refs only never needs.
+ */
+type ParseYamlStrict = typeof import('../parse-yaml-strict').parseYamlStrict
+
 const isRemote = (location: string): boolean => /^https?:\/\//i.test(location)
 
 /**
  * Parses a referenced YAML document, throwing on a parse error or a
  * multi-document stream rather than returning the parser's salvage (see
- * {@link parseYamlStrict}). A throw here is how the resolver learns the file
+ * `parseYamlStrict`). A throw here is how the resolver learns the file
  * could not be loaded: it becomes a `ResolveError` at the `$ref` that named the
  * file, and so an `unresolved-ref` finding — the same path a missing file takes.
  *
@@ -55,21 +61,21 @@ const isRemote = (location: string): boolean => /^https?:\/\//i.test(location)
  * `parserOptions.duplicateKeys` — which the resolver cannot see — is the
  * user's say over duplicates, in the linted document itself.
  */
-const parseReferencedYaml = (content: string, location: string): unknown =>
-  parseYamlStrict(content, location, { what: 'a $ref target', singleLine: true, uniqueKeys: false })
+const parseReferencedYaml = (strict: ParseYamlStrict, content: string, location: string): unknown =>
+  strict(content, location, { what: 'a $ref target', singleLine: true, uniqueKeys: false })
 
 /**
  * Parses a referenced document by extension: YAML for `.yaml`/`.yml`, JSON for
  * `.json`, and for anything else (extensionless, remote) tries JSON first, then
  * YAML. YAML is a JSON superset, so this accepts every document the linter does.
  */
-const parseDoc = (content: string, location: string): unknown => {
-  if (/\.ya?ml$/i.test(location)) return parseReferencedYaml(content, location)
+const parseDoc = (strict: ParseYamlStrict, content: string, location: string): unknown => {
+  if (/\.ya?ml$/i.test(location)) return parseReferencedYaml(strict, content, location)
   if (/\.json$/i.test(location)) return JSON.parse(content)
   try {
     return JSON.parse(content)
   } catch {
-    return parseReferencedYaml(content, location)
+    return parseReferencedYaml(strict, content, location)
   }
 }
 
@@ -212,7 +218,6 @@ export const createLintResolver = (options: ResolverOptions = {}): LintResolver 
     remote: options.remote ?? false,
     ...(options.allowedHosts ? { allowedHosts: options.allowedHosts } : {}),
     ...(options.allowPrivateHosts ? { allowPrivateHosts: options.allowPrivateHosts } : {}),
-    parse: parseDoc,
     trackOrigins: true as const,
   }
   // Resolved once, but applied per document: `allowedRoots` *replaces* the
@@ -228,8 +233,10 @@ export const createLintResolver = (options: ResolverOptions = {}): LintResolver 
    */
   const resolveDocument = async (data: unknown, absolute: string | undefined): Promise<DocumentResolution> => {
     if (absolute !== undefined && hasExternalRefs(data)) {
+      const { parseYamlStrict } = await import('../parse-yaml-strict')
       const result = await resolveRefsFromFile(absolute, {
         ...fromFileOptions,
+        parse: (content: string, location: string) => parseDoc(parseYamlStrict, content, location),
         // The linter has parsed this very text already; hand that value over
         // rather than have the root read and parsed a second time (the most
         // expensive step of linting a large spec). It also keeps a root with a
