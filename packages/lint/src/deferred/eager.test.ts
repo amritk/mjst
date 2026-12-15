@@ -11,9 +11,10 @@ describe('eager', () => {
     expect(loadYamlSync()).toBe(yaml)
   })
 
-  // Whichever loader a runtime picks, the code built on it must find the same API.
-  it('exposes the same API as the lazy loaders', () => {
+  // Whichever loader a runtime picks, the code built on it must find the same
+  // API. Only the validator here: see `lazy.test.ts` for why the YAML loader is
+  // covered against the built packages instead.
+  it('exposes the same validator API as the lazy loader', () => {
     expect(Object.keys(loadValidatorsSync()).sort()).toEqual(Object.keys(lazy.loadValidatorsSync()).sort())
-    expect(Object.keys(loadYamlSync()).sort()).toEqual(Object.keys(lazy.loadYamlSync()).sort())
   })
 })
