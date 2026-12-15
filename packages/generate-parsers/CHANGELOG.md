@@ -1,5 +1,12 @@
 # @amritk/generate-parsers
 
+## 0.25.10
+
+### Patch Changes
+
+- Updated dependencies [5f91395]
+  - @amritk/validation@0.6.3
+
 ## 0.25.9
 
 ### Patch Changes

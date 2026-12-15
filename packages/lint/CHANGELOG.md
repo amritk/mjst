@@ -1,5 +1,12 @@
 # @amritk/lint
 
+## 0.10.2
+
+### Patch Changes
+
+- f6a83bc: `mjst lint` and `@amritk/lint` start faster when they don't need the JSON Schema validator or the YAML parser. A lint run loads `@amritk/runtime-validators` only when its ruleset has a `schema` rule or a custom function, and it loads `@amritk/yaml` only when it parses YAML. A tiny JSON spec with a core-functions ruleset now loads neither. The public API is unchanged and nothing synchronous became async. On Node 20.0–20.18 and 22.0–22.11, which cannot `require()` an ES module, both modules are still imported up front, as before.
+- e0a95a9: Restore the speed of rule-dense lint runs on Bun. Since 0.10.0, the shared JSONPath walk created its revisit check as a closure inside the walk itself, and Bun often ran the whole walk in a slower mode for the rest of the process. A three-rule pass over a large spec took about 60% longer, even when no revisits were skipped. The check is now built outside the walk. Findings and `query` / `queryMany` results are unchanged.
+
 ## 0.10.1
 
 ### Patch Changes
