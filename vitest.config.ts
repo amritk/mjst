@@ -44,6 +44,10 @@ export default defineConfig({
         replacement: resolve(root, 'packages/lint/src/rules/asyncapi/index.ts'),
       },
       { find: /^@amritk\/lint$/, replacement: resolve(root, 'packages/lint/src/index.ts') },
+      // lint's `package.json` `imports` entry points at its dist (see
+      // `packages/lint/src/deferred`). Tests read the source, and the static
+      // loader: the lazy one is tested on its own and through the built CLI.
+      { find: /^#lint-deferred$/, replacement: resolve(root, 'packages/lint/src/deferred/eager.ts') },
     ],
   },
   test: {

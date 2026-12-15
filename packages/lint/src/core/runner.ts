@@ -1,3 +1,4 @@
+import { mayUseValidator, preloadValidator } from '../functions/validator'
 import type { IRange, JsonPath } from '../parsers'
 import type { Document } from './document'
 import { detectFormats } from './formats'
@@ -541,6 +542,18 @@ const toDiagnostic = (
   return diagnostic
 }
 
+/**
+ * Whether any of `rules` runs a function that may validate against a JSON
+ * Schema, so the run has to load `@amritk/runtime-validators` first.
+ */
+const mayValidate = (ruleset: Ruleset, rules: ResolvedRule[]): boolean =>
+  rules.some((rule) =>
+    rule.then.some((then) => {
+      const fn = typeof then?.function === 'string' ? ruleset.getFunction(then.function) : then?.function
+      return typeof fn === 'function' && mayUseValidator(fn)
+    }),
+  )
+
 const hasIntersection = (a: Set<string>, b: Set<string>): boolean => {
   for (const value of a) {
     if (b.has(value)) return true
@@ -568,6 +581,10 @@ export const createLinter = (ruleset: Ruleset): Linter => ({
       if (rule.resolved && resolvedAvailable) resolvedRules.push(rule)
       else rawRules.push(rule)
     }
+
+    // `schema()` is synchronous, so the validator it builds on is loaded here,
+    // before any rule runs, and only when a rule may need it.
+    if (mayValidate(ruleset, rawRules) || mayValidate(ruleset, resolvedRules)) await preloadValidator()
 
     // Raw rules run against the root's unresolved tree, so positions always come
     // straight from the root document; only resolved rules can land on inlined

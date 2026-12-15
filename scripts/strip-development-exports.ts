@@ -2,7 +2,8 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 /**
- * Strips the `development` condition from every workspace package's `exports`.
+ * Strips the `development` condition from every workspace package's `exports`
+ * and `imports`.
  *
  * Locally we resolve packages to their TypeScript source via the `development`
  * export condition (see the `dev` scripts and `--conditions development`). That
@@ -20,7 +21,7 @@ import { join } from 'node:path'
 const ROOT = join(import.meta.dir, '..')
 
 type Exports = Record<string, unknown>
-type PackageJson = { name?: string; exports?: Exports }
+type PackageJson = { name?: string; exports?: Exports; imports?: Exports }
 
 const readJson = async (path: string): Promise<PackageJson> => JSON.parse(await readFile(path, 'utf-8'))
 
@@ -47,9 +48,13 @@ const run = async (): Promise<void> => {
     if (!entry.isDirectory()) continue
     const path = join(packagesDir, entry.name, 'package.json')
     const pkg = await readJson(path)
-    if (!pkg.exports) continue
+    if (!pkg.exports && !pkg.imports) continue
 
-    if (stripDevelopment(pkg.exports)) {
+    // `imports` too: `@amritk/lint`'s `#lint-deferred` points its `development`
+    // condition at `./src`, which the tarball does not ship.
+    const strippedExports = stripDevelopment(pkg.exports)
+    const strippedImports = stripDevelopment(pkg.imports)
+    if (strippedExports || strippedImports) {
       await writeFile(path, `${JSON.stringify(pkg, null, 2)}\n`, 'utf-8')
       console.log(`Stripped development exports in ${pkg.name ?? path}`)
     }
