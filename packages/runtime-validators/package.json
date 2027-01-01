@@ -71,7 +71,7 @@
   },
   "devDependencies": {
     "@amritk/helpers": "workspace:*",
-    "ajv": "^8.17.1",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1"
   }
 }
