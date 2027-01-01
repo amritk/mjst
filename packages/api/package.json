@@ -85,9 +85,9 @@
     "@amritk/runtime-validators": "workspace:*"
   },
   "devDependencies": {
-    "@hono/zod-validator": "^0.9.1",
-    "hono": "^4.13.23",
-    "miniflare": "^4.20260730.0",
+    "@hono/zod-validator": "^0.9.3",
+    "hono": "^5.0.6",
+    "miniflare": "^5.20261217.1",
     "typescript": "^5.9.0",
     "zod": "^4.6.7"
   }
